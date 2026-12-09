@@ -141,12 +141,15 @@ export function Account() {
       </div>
 
       <div className="space-y-[10px]">
-        {isOwner && (
+        {(isOwner || profile?.segment_access !== 'domestic') && (
           <Link to="/commercial/reports" className={rowCls}>
             <Chip tint="#FBEDE4">
               <ActivityIcon size={19} color="#E4571B" strokeWidth={2.2} />
             </Chip>
-            <RowText title="Reports" sub="Profit, margins and monthly totals" />
+            <RowText
+              title="Reports"
+              sub={isOwner ? 'Profit, margins and monthly totals' : 'Monthly customer statements'}
+            />
             <Chevron />
           </Link>
         )}

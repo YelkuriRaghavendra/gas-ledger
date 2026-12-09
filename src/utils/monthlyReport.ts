@@ -248,11 +248,12 @@ function csvCell(v: string | number) {
 }
 
 /** One row per customer, every figure on the screen, for a spreadsheet. */
-export function monthlyReportCsv(rows: CustomerMonth[], profit: Map<number, number>): string {
+export function monthlyReportCsv(rows: CustomerMonth[], profit: Map<number, number> | null): string {
   const header = [
     'Customer', 'Phone', 'Address', 'Opening due', 'Sales', 'Billed', 'Paid on spot', 'Credit',
     'Payments', 'Cash', 'UPI', 'Vitran', 'Collected', 'Closing due', 'Cylinders sold',
-    'Empties received', 'Returns', 'Opening empties', 'Closing empties', 'Products', 'Profit (ex-GST)',
+    'Empties received', 'Returns', 'Opening empties', 'Closing empties', 'Products',
+    ...(profit ? ['Profit (ex-GST)'] : []),
   ]
   const lines = rows.map((r) => [
     r.customer.name, r.customer.phone ?? '', r.customer.address ?? '',
@@ -261,7 +262,7 @@ export function monthlyReportCsv(rows: CustomerMonth[], profit: Map<number, numb
     r.collected, r.closingDue, r.cylindersSold, r.emptiesReceived, r.returnCount,
     r.openingEmpties, r.closingEmpties,
     r.products.map((p) => `${p.name}: ${p.sold} sold / ${p.emptiesReceived} empties / ${p.closingOutstanding} held`).join('; '),
-    Math.round(profit.get(r.customer.id) ?? 0),
+    ...(profit ? [Math.round(profit.get(r.customer.id) ?? 0)] : []),
   ].map(csvCell).join(','))
   return [header.join(','), ...lines].join('\n')
 }
