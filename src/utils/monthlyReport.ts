@@ -241,7 +241,9 @@ export function monthTotals(rows: CustomerMonth[]): MonthTotals {
 }
 
 function csvCell(v: string | number) {
-  const s = String(v)
+  // Text cells come from user-entered names and addresses: neutralise a
+  // leading formula character so a spreadsheet does not evaluate it.
+  const s = typeof v === 'string' && /^[=+\-@\t\r]/.test(v) ? `'${v}` : String(v)
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
 }
 

@@ -98,4 +98,10 @@ describe('buildMonthlyReport', () => {
     expect(html).toContain('How the due is calculated')
     expect(html).toContain('Hotel A')
   })
+
+  it('neutralises formula-looking text in the CSV', () => {
+    const evil = { ...a, customer: { ...a.customer, name: '=HYPERLINK("x")' } }
+    const row = monthlyReportCsv([evil], new Map()).split('\n')[1]
+    expect(row.startsWith(`"'=HYPERLINK`)).toBe(true)
+  })
 })
