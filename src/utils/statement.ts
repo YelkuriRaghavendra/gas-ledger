@@ -166,8 +166,11 @@ export async function generatePdfBlob(
   agency: { name: string; phone: string | null; address: string | null } | null,
   showBalance = true,
 ): Promise<Blob> {
-  const html = generatePdfHtml(customerName, phone, address, amountDue, groups, agency, showBalance)
+  return htmlToPdfBlob(generatePdfHtml(customerName, phone, address, amountDue, groups, agency, showBalance))
+}
 
+/** Rasterise a self-contained 640px-wide HTML page onto A4 PDF pages. */
+export async function htmlToPdfBlob(html: string): Promise<Blob> {
   const iframe = document.createElement('iframe')
   iframe.style.position = 'fixed'
   iframe.style.left = '-10000px'

@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { AppHeader } from '../components/AppHeader'
 import { HeroCard, HeroCardStats } from '../components/HeroCard'
 import { ChevronLeftIcon } from '../components/icons'
+import { CustomerMonthReport } from '../components/CustomerMonthReport'
 import { useAuth } from '../auth/AuthContext'
 import { useCommercialProfit } from '../hooks/useCommercialProfit'
 import { useCustomerBalances } from '../hooks/useCustomerBalances'
@@ -17,6 +18,8 @@ export function Reports() {
   const now = currentMonthInIST()
   const [year, setYear] = useState(now.year)
   const [month, setMonth] = useState(now.month)
+  const [params, setParams] = useSearchParams()
+  const tab = params.get('tab') === 'customers' ? 'customers' : 'profit'
 
   const { bills, lines, loading, error, forbidden } = useCommercialProfit(year, month)
   const { data: balances } = useCustomerBalances()
@@ -25,6 +28,7 @@ export function Reports() {
   const names = useMemo(() => new Map(balances.map((c) => [c.id, c.name])), [balances])
   const dues = useMemo(() => new Map(balances.map((c) => [c.id, c.amount_due])), [balances])
   const customers = useMemo(() => profitByCustomer(bills, names), [bills, names])
+  const profitMap = useMemo(() => new Map(customers.map((c) => [c.customerId, c.profit])), [customers])
   const products = useMemo(() => profitByProduct(lines), [lines])
 
   const atCurrentMonth = year === now.year && month === now.month
@@ -43,11 +47,57 @@ export function Reports() {
       <AppHeader view="commercial" title="Reports" />
 
       <div className="px-4">
-        {loading && !denied && <p className="text-muted">Loading…</p>}
         {denied && <p className="text-muted">Only the owner can view reports.</p>}
-        {error && !denied && <p className="text-red-600">{error}</p>}
 
-        {!loading && !denied && !error && (
+        {!denied && (
+          <div className="mb-3 flex items-center gap-2">
+            <div className="flex flex-1 rounded-[14px] bg-[#E9E1D4] p-[3px]">
+              {(['profit', 'customers'] as const).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => setParams(t === 'profit' ? {} : { tab: t }, { replace: true })}
+                  className={`flex-1 rounded-[11px] py-[7px] text-[12.5px] font-bold transition ${
+                    tab === t ? 'bg-surface text-ink shadow-card' : 'text-muted'
+                  }`}
+                >
+                  {t === 'profit' ? 'Profit' : 'Customers'}
+                </button>
+              ))}
+            </div>
+            {tab === 'customers' && (
+              <div className="flex items-center gap-[2px] rounded-[14px] bg-surface px-1 py-[3px] shadow-card">
+                <button
+                  type="button"
+                  onClick={() => shiftMonth(-1)}
+                  aria-label="Previous month"
+                  className="grid h-[28px] w-[28px] place-items-center rounded-[9px] text-muted active:scale-90"
+                >
+                  <ChevronLeftIcon size={15} />
+                </button>
+                <span className="min-w-[60px] text-center font-display text-[12.5px] font-bold text-ink">{monthLabel}</span>
+                <button
+                  type="button"
+                  onClick={() => shiftMonth(1)}
+                  disabled={atCurrentMonth}
+                  aria-label="Next month"
+                  className="grid h-[28px] w-[28px] place-items-center rounded-[9px] text-muted active:scale-90 disabled:opacity-25"
+                >
+                  <span className="rotate-180"><ChevronLeftIcon size={15} /></span>
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {!denied && tab === 'customers' && (
+          <CustomerMonthReport year={year} month={month} monthLabel={monthLabel} profit={profitMap} />
+        )}
+
+        {tab === 'profit' && loading && !denied && <p className="text-muted">Loading…</p>}
+        {tab === 'profit' && error && !denied && <p className="text-red-600">{error}</p>}
+
+        {tab === 'profit' && !loading && !denied && !error && (
           <>
             <HeroCard className="p-6">
               <div className="flex items-center justify-between">
