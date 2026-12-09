@@ -73,8 +73,9 @@ export default function App() {
             <Route path="/commercial/godown/set-stock" element={<SetCurrentStock />} />
 
             <Route path="/account" element={<Account />} />
+            {/* Staff see only the Customers tab; Profit stays owner-only inside the page. */}
+            <Route path="/commercial/reports" element={<Reports />} />
             <Route element={<OwnerRoute />}>
-              <Route path="/commercial/reports" element={<Reports />} />
               <Route path="/account/staff" element={<Staff />} />
               <Route path="/account/whatsapp" element={<WhatsAppSettings />} />
               <Route path="/account/staff/new" element={<StaffEdit />} />

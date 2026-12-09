@@ -19,7 +19,9 @@ export function Reports() {
   const [year, setYear] = useState(now.year)
   const [month, setMonth] = useState(now.month)
   const [params, setParams] = useSearchParams()
-  const tab = params.get('tab') === 'customers' ? 'customers' : 'profit'
+  const isOwner = profile?.role === 'owner'
+  // Staff get the Customers tab only; profit figures are owner-only.
+  const tab = !isOwner || params.get('tab') === 'customers' ? 'customers' : 'profit'
 
   const { bills, lines, loading, error, forbidden } = useCommercialProfit(year, month)
   const { data: balances } = useCustomerBalances()
@@ -32,7 +34,7 @@ export function Reports() {
   const products = useMemo(() => profitByProduct(lines), [lines])
 
   const atCurrentMonth = year === now.year && month === now.month
-  const denied = forbidden || (profile != null && profile.role !== 'owner')
+  const denied = !isOwner || forbidden
   const monthLabel = year === now.year ? MONTHS[month - 1] : `${MONTHS[month - 1]} ${year}`
 
   function shiftMonth(delta: number) {
@@ -47,24 +49,28 @@ export function Reports() {
       <AppHeader view="commercial" title="Reports" />
 
       <div className="px-4">
-        {denied && <p className="text-muted">Only the owner can view reports.</p>}
+        {profile == null && <p className="text-muted">Loading…</p>}
 
-        {!denied && (
+        {profile != null && (
           <div className="mb-3 flex items-center gap-2">
-            <div className="flex flex-1 rounded-[14px] bg-[#E9E1D4] p-[3px]">
-              {(['profit', 'customers'] as const).map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => setParams(t === 'profit' ? {} : { tab: t }, { replace: true })}
-                  className={`flex-1 rounded-[11px] py-[7px] text-[12.5px] font-bold transition ${
-                    tab === t ? 'bg-surface text-ink shadow-card' : 'text-muted'
-                  }`}
-                >
-                  {t === 'profit' ? 'Profit' : 'Customers'}
-                </button>
-              ))}
-            </div>
+            {isOwner ? (
+              <div className="flex flex-1 rounded-[14px] bg-[#E9E1D4] p-[3px]">
+                {(['profit', 'customers'] as const).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setParams(t === 'profit' ? {} : { tab: t }, { replace: true })}
+                    className={`flex-1 rounded-[11px] py-[7px] text-[12.5px] font-bold transition ${
+                      tab === t ? 'bg-surface text-ink shadow-card' : 'text-muted'
+                    }`}
+                  >
+                    {t === 'profit' ? 'Profit' : 'Customers'}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="flex-1 font-display text-[16px] font-bold text-ink">Customers</p>
+            )}
             {tab === 'customers' && (
               <div className="flex items-center gap-[2px] rounded-[14px] bg-surface px-1 py-[3px] shadow-card">
                 <button
@@ -90,8 +96,8 @@ export function Reports() {
           </div>
         )}
 
-        {!denied && tab === 'customers' && (
-          <CustomerMonthReport year={year} month={month} monthLabel={monthLabel} profit={profitMap} />
+        {profile != null && tab === 'customers' && (
+          <CustomerMonthReport year={year} month={month} monthLabel={monthLabel} profit={isOwner ? profitMap : null} />
         )}
 
         {tab === 'profit' && loading && !denied && <p className="text-muted">Loading…</p>}

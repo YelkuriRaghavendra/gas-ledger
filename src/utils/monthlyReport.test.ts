@@ -104,4 +104,10 @@ describe('buildMonthlyReport', () => {
     const row = monthlyReportCsv([evil], new Map()).split('\n')[1]
     expect(row.startsWith(`"'=HYPERLINK`)).toBe(true)
   })
+
+  it('leaves the profit column out of the CSV for staff', () => {
+    const [header, row] = monthlyReportCsv([a], null).split('\n')
+    expect(header).not.toContain('Profit')
+    expect(row.split(',').length).toBe(header.split(',').length)
+  })
 })

@@ -14,8 +14,8 @@ interface Props {
   year: number
   month: number
   monthLabel: string
-  /** Ex-GST profit per customer for the month; empty when unavailable. */
-  profit: Map<number, number>
+  /** Ex-GST profit per customer for the month; null for staff, who must not see profit. */
+  profit: Map<number, number> | null
 }
 
 export function CustomerMonthReport({ year, month, monthLabel, profit }: Props) {
